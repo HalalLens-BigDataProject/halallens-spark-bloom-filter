@@ -1,0 +1,47 @@
+# SBT and Scala build files
+target/
+project/target/
+project/project/
+
+# IDE files
+.idea/
+.vscode/
+.metals/
+.bloop/
+.bsp/
+.scala-build/
+
+# Environment and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+
+# Spark temporary files
+spark-warehouse/
+metastore_db/
+derby.log
+
+# Streaming checkpoints
+checkpoints/*
+!checkpoints/.gitkeep
+
+# Generated output
+output/*
+!output/.gitkeep
+
+# Logs
+*.log
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# JVM files
+*.class
+*.jar
+
+# Temporary files
+*.tmp
