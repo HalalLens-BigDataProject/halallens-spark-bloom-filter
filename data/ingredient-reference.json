@@ -1,0 +1,307 @@
+{
+  "classification_counts": {
+    "HALAL": 3,
+    "HARAM": 3,
+    "MUSHBOOH": 4
+  },
+  "exported_at": "2026-11-30T12:59:36.132656+00:00",
+  "flagged_terms": [
+    "e422",
+    "e441",
+    "e471",
+    "gelatin",
+    "gelatine",
+    "glycerin",
+    "glycerine",
+    "glycerol",
+    "lard",
+    "mono and diglycerides",
+    "mono and diglycerides of fatty acids",
+    "pig fat",
+    "pig gelatin",
+    "pig meat",
+    "porcine gelatin",
+    "pork",
+    "pork fat",
+    "pork gelatin",
+    "rennet",
+    "rennet enzyme",
+    "swine meat"
+  ],
+  "knowledge_base_version": "54222cea6c4b0ba26a3fead4d14f97342721ec47633ee4bcc669ec54daf36de4",
+  "known_terms": {
+    "aqua": {
+      "classification": "HALAL",
+      "evidence": [],
+      "ingredient_id": "ING009",
+      "ingredient_name": "water",
+      "is_verified": false,
+      "origin": "mineral",
+      "reason": "Assumed acceptable for development testing",
+      "requires_verification": false
+    },
+    "e422": {
+      "classification": "MUSHBOOH",
+      "evidence": [],
+      "ingredient_id": "ING007",
+      "ingredient_name": "glycerol",
+      "is_verified": false,
+      "origin": "variable",
+      "reason": "Ingredient source requires verification",
+      "requires_verification": true
+    },
+    "e441": {
+      "classification": "MUSHBOOH",
+      "evidence": [],
+      "ingredient_id": "ING004",
+      "ingredient_name": "gelatin",
+      "is_verified": false,
+      "origin": "unknown",
+      "reason": "Classification depends on the source",
+      "requires_verification": true
+    },
+    "e471": {
+      "classification": "MUSHBOOH",
+      "evidence": [],
+      "ingredient_id": "ING005",
+      "ingredient_name": "mono and diglycerides",
+      "is_verified": false,
+      "origin": "variable",
+      "reason": "May originate from plant or animal fats",
+      "requires_verification": true
+    },
+    "gelatin": {
+      "classification": "MUSHBOOH",
+      "evidence": [],
+      "ingredient_id": "ING004",
+      "ingredient_name": "gelatin",
+      "is_verified": false,
+      "origin": "unknown",
+      "reason": "Classification depends on the source",
+      "requires_verification": true
+    },
+    "gelatine": {
+      "classification": "MUSHBOOH",
+      "evidence": [],
+      "ingredient_id": "ING004",
+      "ingredient_name": "gelatin",
+      "is_verified": false,
+      "origin": "unknown",
+      "reason": "Classification depends on the source",
+      "requires_verification": true
+    },
+    "glycerin": {
+      "classification": "MUSHBOOH",
+      "evidence": [],
+      "ingredient_id": "ING007",
+      "ingredient_name": "glycerol",
+      "is_verified": false,
+      "origin": "variable",
+      "reason": "Ingredient source requires verification",
+      "requires_verification": true
+    },
+    "glycerine": {
+      "classification": "MUSHBOOH",
+      "evidence": [],
+      "ingredient_id": "ING007",
+      "ingredient_name": "glycerol",
+      "is_verified": false,
+      "origin": "variable",
+      "reason": "Ingredient source requires verification",
+      "requires_verification": true
+    },
+    "glycerol": {
+      "classification": "MUSHBOOH",
+      "evidence": [],
+      "ingredient_id": "ING007",
+      "ingredient_name": "glycerol",
+      "is_verified": false,
+      "origin": "variable",
+      "reason": "Ingredient source requires verification",
+      "requires_verification": true
+    },
+    "lard": {
+      "classification": "HARAM",
+      "evidence": [],
+      "ingredient_id": "ING002",
+      "ingredient_name": "lard",
+      "is_verified": false,
+      "origin": "animal",
+      "reason": "Fat derived from pigs",
+      "requires_verification": false
+    },
+    "mono and diglycerides": {
+      "classification": "MUSHBOOH",
+      "evidence": [],
+      "ingredient_id": "ING005",
+      "ingredient_name": "mono and diglycerides",
+      "is_verified": false,
+      "origin": "variable",
+      "reason": "May originate from plant or animal fats",
+      "requires_verification": true
+    },
+    "mono and diglycerides of fatty acids": {
+      "classification": "MUSHBOOH",
+      "evidence": [],
+      "ingredient_id": "ING005",
+      "ingredient_name": "mono and diglycerides",
+      "is_verified": false,
+      "origin": "variable",
+      "reason": "May originate from plant or animal fats",
+      "requires_verification": true
+    },
+    "pig fat": {
+      "classification": "HARAM",
+      "evidence": [],
+      "ingredient_id": "ING002",
+      "ingredient_name": "lard",
+      "is_verified": false,
+      "origin": "animal",
+      "reason": "Fat derived from pigs",
+      "requires_verification": false
+    },
+    "pig gelatin": {
+      "classification": "HARAM",
+      "evidence": [],
+      "ingredient_id": "ING003",
+      "ingredient_name": "porcine gelatin",
+      "is_verified": false,
+      "origin": "animal",
+      "reason": "Gelatin derived from pigs",
+      "requires_verification": false
+    },
+    "pig meat": {
+      "classification": "HARAM",
+      "evidence": [],
+      "ingredient_id": "ING001",
+      "ingredient_name": "pork",
+      "is_verified": false,
+      "origin": "animal",
+      "reason": "Porcine ingredient",
+      "requires_verification": false
+    },
+    "porcine gelatin": {
+      "classification": "HARAM",
+      "evidence": [],
+      "ingredient_id": "ING003",
+      "ingredient_name": "porcine gelatin",
+      "is_verified": false,
+      "origin": "animal",
+      "reason": "Gelatin derived from pigs",
+      "requires_verification": false
+    },
+    "pork": {
+      "classification": "HARAM",
+      "evidence": [],
+      "ingredient_id": "ING001",
+      "ingredient_name": "pork",
+      "is_verified": false,
+      "origin": "animal",
+      "reason": "Porcine ingredient",
+      "requires_verification": false
+    },
+    "pork fat": {
+      "classification": "HARAM",
+      "evidence": [],
+      "ingredient_id": "ING002",
+      "ingredient_name": "lard",
+      "is_verified": false,
+      "origin": "animal",
+      "reason": "Fat derived from pigs",
+      "requires_verification": false
+    },
+    "pork gelatin": {
+      "classification": "HARAM",
+      "evidence": [],
+      "ingredient_id": "ING003",
+      "ingredient_name": "porcine gelatin",
+      "is_verified": false,
+      "origin": "animal",
+      "reason": "Gelatin derived from pigs",
+      "requires_verification": false
+    },
+    "rennet": {
+      "classification": "MUSHBOOH",
+      "evidence": [],
+      "ingredient_id": "ING006",
+      "ingredient_name": "rennet",
+      "is_verified": false,
+      "origin": "variable",
+      "reason": "Source and production method require verification",
+      "requires_verification": true
+    },
+    "rennet enzyme": {
+      "classification": "MUSHBOOH",
+      "evidence": [],
+      "ingredient_id": "ING006",
+      "ingredient_name": "rennet",
+      "is_verified": false,
+      "origin": "variable",
+      "reason": "Source and production method require verification",
+      "requires_verification": true
+    },
+    "salt": {
+      "classification": "HALAL",
+      "evidence": [],
+      "ingredient_id": "ING010",
+      "ingredient_name": "salt",
+      "is_verified": false,
+      "origin": "mineral",
+      "reason": "Assumed acceptable for development testing",
+      "requires_verification": false
+    },
+    "sodium chloride": {
+      "classification": "HALAL",
+      "evidence": [],
+      "ingredient_id": "ING010",
+      "ingredient_name": "salt",
+      "is_verified": false,
+      "origin": "mineral",
+      "reason": "Assumed acceptable for development testing",
+      "requires_verification": false
+    },
+    "sucrose": {
+      "classification": "HALAL",
+      "evidence": [],
+      "ingredient_id": "ING008",
+      "ingredient_name": "sugar",
+      "is_verified": false,
+      "origin": "plant",
+      "reason": "Assumed acceptable for development testing",
+      "requires_verification": false
+    },
+    "sugar": {
+      "classification": "HALAL",
+      "evidence": [],
+      "ingredient_id": "ING008",
+      "ingredient_name": "sugar",
+      "is_verified": false,
+      "origin": "plant",
+      "reason": "Assumed acceptable for development testing",
+      "requires_verification": false
+    },
+    "swine meat": {
+      "classification": "HARAM",
+      "evidence": [],
+      "ingredient_id": "ING001",
+      "ingredient_name": "pork",
+      "is_verified": false,
+      "origin": "animal",
+      "reason": "Porcine ingredient",
+      "requires_verification": false
+    },
+    "water": {
+      "classification": "HALAL",
+      "evidence": [],
+      "ingredient_id": "ING009",
+      "ingredient_name": "water",
+      "is_verified": false,
+      "origin": "mineral",
+      "reason": "Assumed acceptable for development testing",
+      "requires_verification": false
+    }
+  },
+  "total_flagged_terms": 21,
+  "total_ingredients": 10,
+  "total_known_terms": 27
+}
