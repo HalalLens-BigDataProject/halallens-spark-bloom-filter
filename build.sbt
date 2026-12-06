@@ -1,10 +1,11 @@
+
 ThisBuild / version := "0.1.0-SNAPSHOT"
 
-ThisBuild / scalaVersion := "2.13.16"
+ThisBuild / scalaVersion := "2.13.18"
 
 ThisBuild / organization := "org.halallens"
 
-val sparkVersion = "4.0.1"
+val sparkVersion = "3.4.4"
 
 lazy val root = (project in file("."))
   .settings(
