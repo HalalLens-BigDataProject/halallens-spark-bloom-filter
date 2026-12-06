@@ -1,0 +1,50 @@
+[
+  {
+    "product_id": "PRD001",
+    "expected_status": "HALAL",
+    "expected_flagged_count": 0,
+    "expected_unknown_count": 0
+  },
+  {
+    "product_id": "PRD002",
+    "expected_status": "MUSHBOOH",
+    "expected_flagged_count": 1,
+    "expected_unknown_count": 0
+  },
+  {
+    "product_id": "PRD003",
+    "expected_status": "HARAM",
+    "expected_flagged_count": 1,
+    "expected_unknown_count": 0
+  },
+  {
+    "product_id": "PRD004",
+    "expected_status": "MUSHBOOH",
+    "expected_flagged_count": 1,
+    "expected_unknown_count": 0
+  },
+  {
+    "product_id": "PRD005",
+    "expected_status": "MUSHBOOH",
+    "expected_flagged_count": 0,
+    "expected_unknown_count": 1
+  },
+  {
+    "product_id": "PRD006",
+    "expected_status": "HARAM",
+    "expected_flagged_count": 1,
+    "expected_unknown_count": 0
+  },
+  {
+    "product_id": "PRD007",
+    "expected_status": "MUSHBOOH",
+    "expected_flagged_count": 1,
+    "expected_unknown_count": 0
+  },
+  {
+    "product_id": "PRD008",
+    "expected_status": "MUSHBOOH",
+    "expected_flagged_count": 0,
+    "expected_unknown_count": 0
+  }
+]
