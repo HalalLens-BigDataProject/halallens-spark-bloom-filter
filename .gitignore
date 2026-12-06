@@ -45,3 +45,6 @@ Thumbs.db
 
 # Temporary files
 *.tmp
+
+# Metals generated configuration
+project/metals.sbt
