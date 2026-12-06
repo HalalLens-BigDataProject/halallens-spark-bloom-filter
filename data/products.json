@@ -1,0 +1,110 @@
+[
+  {
+    "request_id": "REQ001",
+    "product_id": "PRD001",
+    "barcode": "TEST001",
+    "product_name": "Sugar Drink",
+    "brand": "Development Brand",
+    "ingredients_text": "Water, Sugar",
+    "ingredients": ["water", "sugar"],
+    "additives": [],
+    "source": "development",
+    "created_at": "2026-11-30T12:00:00Z",
+    "is_test_data": true
+  },
+  {
+    "request_id": "REQ002",
+    "product_id": "PRD002",
+    "barcode": "TEST002",
+    "product_name": "Gelatin Candy",
+    "brand": "Development Brand",
+    "ingredients_text": "Sugar, Water, Gelatin",
+    "ingredients": ["sugar", "water", "gelatin"],
+    "additives": ["e441"],
+    "source": "development",
+    "created_at": "2026-11-30T12:01:00Z",
+    "is_test_data": true
+  },
+  {
+    "request_id": "REQ003",
+    "product_id": "PRD003",
+    "barcode": "TEST003",
+    "product_name": "Pork Snack",
+    "brand": "Development Brand",
+    "ingredients_text": "Pork, Salt",
+    "ingredients": ["pork", "salt"],
+    "additives": [],
+    "source": "development",
+    "created_at": "2026-11-30T12:02:00Z",
+    "is_test_data": true
+  },
+  {
+    "request_id": "REQ004",
+    "product_id": "PRD004",
+    "barcode": "TEST004",
+    "product_name": "Cream Dessert",
+    "brand": "Development Brand",
+    "ingredients_text": "Sugar, Water, E471",
+    "ingredients": ["sugar", "water"],
+    "additives": ["E471"],
+    "source": "development",
+    "created_at": "2026-11-30T12:03:00Z",
+    "is_test_data": true
+  },
+  {
+    "request_id": "REQ005",
+    "product_id": "PRD005",
+    "barcode": "TEST005",
+    "product_name": "Unknown Flavor Drink",
+    "brand": "Development Brand",
+    "ingredients_text": "Water, Sugar, Unknown Flavor",
+    "ingredients": [
+      "water",
+      "sugar",
+      "unknown flavor"
+    ],
+    "additives": [],
+    "source": "development",
+    "created_at": "2026-11-30T12:04:00Z",
+    "is_test_data": true
+  },
+  {
+    "request_id": "REQ006",
+    "product_id": "PRD006",
+    "barcode": "TEST006",
+    "product_name": "Animal Fat Snack",
+    "brand": "Development Brand",
+    "ingredients_text": "Pig Fat, Salt",
+    "ingredients": ["pig fat", "salt"],
+    "additives": [],
+    "source": "development",
+    "created_at": "2026-11-30T12:05:00Z",
+    "is_test_data": true
+  },
+  {
+    "request_id": "REQ007",
+    "product_id": "PRD007",
+    "barcode": "TEST007",
+    "product_name": "Glycerine Candy",
+    "brand": "Development Brand",
+    "ingredients_text": "Sugar, Glycerine",
+    "ingredients": ["sugar", "  GLYCERINE  "],
+    "additives": ["E422"],
+    "source": "development",
+    "created_at": "2026-11-30T12:06:00Z",
+    "is_test_data": true
+  },
+  {
+    "request_id": "REQ008",
+    "product_id": "PRD008",
+    "barcode": "TEST008",
+    "product_name": "Unspecified Product",
+    "brand": "Development Brand",
+    "ingredients_text": "",
+    "ingredients": [],
+    "additives": [],
+    "source": "development",
+    "created_at": "2026-11-30T12:07:00Z",
+    "is_test_data": true
+  }
+]
