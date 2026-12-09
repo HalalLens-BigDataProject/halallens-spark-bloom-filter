@@ -13,7 +13,7 @@ import scala.jdk.CollectionConverters._
 
 final class ElasticsearchClient(
     val baseUrl: String = "http://127.0.0.1:9200",
-    val knowledgeBaseIndex: String = "knowledge-base",
+    val knowledgeBaseIndex: String = "knowledge-base-v1",
     val productsIndex: String = "products",
     val timeoutSeconds: Int = 30
 ) {

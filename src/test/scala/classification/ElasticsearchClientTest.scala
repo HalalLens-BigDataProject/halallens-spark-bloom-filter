@@ -4,62 +4,72 @@ import org.scalatest.funsuite.AnyFunSuite
 
 class ElasticsearchClientTest extends AnyFunSuite {
 
-  private val client =
-    new ElasticsearchClient()
+  private val client = new ElasticsearchClient()
 
   test("Elasticsearch connection must succeed") {
-
     assert(client.ping())
   }
 
-  test("Knowledge base must contain 10 ingredients") {
-
-    assert(
-      client.count("knowledge-base") == 10L
-    )
+  test("Active knowledge base contains 773 records") {
+    assert(client.count("knowledge-base-v1") == 773L)
   }
 
   test("Canonical ingredient lookup must succeed") {
-
     val result =
       client.exactIngredientLookup("gelatin")
 
-    assert(
-      result.exists(
-        _.ingredient_id == "ING004"
-      )
-    )
+    assert(result.exists(
+      _.classification == "MUSHBOOH"
+    ))
   }
 
-  test("Alias lookup must succeed") {
-
+  test("Halal ingredient lookup must succeed") {
     val result =
-      client.exactIngredientLookup("pork fat")
+      client.exactIngredientLookup("sugar")
 
-    assert(
-      result.exists(
-        _.classification == "HARAM"
-      )
-    )
+    assert(result.exists(
+      _.classification == "HALAL"
+    ))
   }
 
-  test("E-number lookup must succeed") {
-
+  test("Haram ingredient lookup must succeed") {
     val result =
-      client.exactIngredientLookup("E441")
+      client.exactIngredientLookup("pork")
+
+    assert(result.exists(
+      _.classification == "HARAM"
+    ))
+  }
+
+  test("Alias and E-number resolve to the same record") {
+
+    val byName =
+      client.exactIngredientLookup("gelatin")
+
+    val byAlias =
+      client.exactIngredientLookup("gelatine")
+
+    val byCode =
+      client.exactIngredientLookup("e441")
+
+    assert(byName.nonEmpty)
 
     assert(
-      result.exists(
-        _.ingredient_id == "ING004"
-      )
+      byName.map(_.ingredient_id) ==
+      byAlias.map(_.ingredient_id)
+    )
+
+    assert(
+      byName.map(_.ingredient_id) ==
+      byCode.map(_.ingredient_id)
     )
   }
 
   test("Unknown ingredient must return None") {
-
-    val result =
-      client.exactIngredientLookup("unknown flavor")
-
-    assert(result.isEmpty)
+    assert(
+      client.exactIngredientLookup(
+        "halallens-nonexistent-ingredient-987654"
+      ).isEmpty
+    )
   }
 }
