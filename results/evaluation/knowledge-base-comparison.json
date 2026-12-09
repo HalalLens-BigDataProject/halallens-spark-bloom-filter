@@ -1,0 +1,62 @@
+{
+  "v1": {
+    "Products": 100,
+    "Ingredient terms": 1248,
+    "Matched terms": 521,
+    "Unresolved terms": 727,
+    "Unique unresolved terms": 290,
+    "Lookup coverage (%)": 41.75,
+    "Candidate checks": 1811,
+    "Exact ES lookups": 531,
+    "Avoided ES lookups": 1280,
+    "Lookup reduction (%)": 70.68,
+    "False positives": 10,
+    "Workload FPR estimate (%)": 0.7752,
+    "Average time (ms)": 100.673,
+    "HALAL": 0,
+    "HARAM": 1,
+    "MUSHBOOH": 42,
+    "NEEDS_VERIFICATION": 57
+  },
+  "v2": {
+    "Products": 100,
+    "Ingredient terms": 1248,
+    "Matched terms": 765,
+    "Unresolved terms": 483,
+    "Unique unresolved terms": 266,
+    "Lookup coverage (%)": 61.3,
+    "Candidate checks": 1811,
+    "Exact ES lookups": 770,
+    "Avoided ES lookups": 1041,
+    "Lookup reduction (%)": 57.48,
+    "False positives": 5,
+    "Workload FPR estimate (%)": 0.478,
+    "Average time (ms)": 131.0062,
+    "HALAL": 0,
+    "HARAM": 1,
+    "MUSHBOOH": 59,
+    "NEEDS_VERIFICATION": 40
+  },
+  "transitions": [
+    {
+      "before": "HARAM",
+      "after": "HARAM",
+      "count": 1
+    },
+    {
+      "before": "MUSHBOOH",
+      "after": "MUSHBOOH",
+      "count": 42
+    },
+    {
+      "before": "NEEDS_VERIFICATION",
+      "after": "MUSHBOOH",
+      "count": 17
+    },
+    {
+      "before": "NEEDS_VERIFICATION",
+      "after": "NEEDS_VERIFICATION",
+      "count": 40
+    }
+  ]
+}

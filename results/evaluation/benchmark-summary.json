@@ -1,0 +1,46 @@
+{
+  "elasticsearch-only": {
+    "repetitions": 3,
+    "queries": 1811,
+    "requests": 1811,
+    "memory_bytes": 0,
+    "mean_lookup_time_ms": 10930.6859,
+    "mean_total_time_ms": 10930.6859,
+    "mean_throughput": 171.3899288491217,
+    "request_reduction_rate": 0.0,
+    "incorrect_exact_results": 0
+  },
+  "bloom-elasticsearch": {
+    "repetitions": 3,
+    "queries": 1811,
+    "requests": 531,
+    "memory_bytes": 1496,
+    "mean_lookup_time_ms": 3479.9665,
+    "mean_total_time_ms": 3517.3484,
+    "mean_throughput": 548.2597252175867,
+    "request_reduction_rate": 0.706791827719492,
+    "incorrect_exact_results": 0,
+    "false_positives": 10,
+    "false_negatives": 0,
+    "observed_fpr": 0.007751937984496124
+  },
+  "hashset-elasticsearch": {
+    "repetitions": 3,
+    "queries": 1811,
+    "requests": 521,
+    "memory_bytes": 104656,
+    "mean_lookup_time_ms": 3422.8676333333333,
+    "mean_total_time_ms": 3424.3782333333334,
+    "mean_throughput": 543.2210100170079,
+    "request_reduction_rate": 0.7123136388735505,
+    "incorrect_exact_results": 0,
+    "false_positives": 0,
+    "false_negatives": 0,
+    "observed_fpr": 0.0
+  },
+  "comparison": {
+    "memory_reduction_percent": 98.57055496101513,
+    "lookup_time_reduction_percent": 68.16332907342988,
+    "speedup": 3.141031932347625
+  }
+}
