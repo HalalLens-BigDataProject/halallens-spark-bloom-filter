@@ -61,20 +61,25 @@ object ClassificationApp {
       println("Bloom Filter initialized successfully.")
       bloom.printStatistics()
 
-      val matcher = new IngredientMatcher(
-        bloom,
-        term => elasticsearch.exactIngredientLookup(term)
-      )
+      val broadcastBloom =
+        spark.sparkContext.broadcast(bloom)
 
-      val classifier = new ProductClassifier(
-        matcher,
-        config.getString(
-          "elasticsearch.knowledge-base-version"
-        )
-      )
+      val esUrl =
+        config.getString("elasticsearch.url")
 
-      val indexer =
-        new ProductIndexer(elasticsearch)
+      val kbIndex =
+        config.getString("elasticsearch.knowledge-base-index")
+
+      val productsIndex =
+        config.getString("elasticsearch.products-index")
+
+      val timeout =
+        config.getInt("elasticsearch.timeout-seconds")
+
+      val kbVersion =
+        config.getString("elasticsearch.knowledge-base-version")
+
+      val partitionCount = 4
 
       val bootstrapServers =
         config.getString("kafka.bootstrap-servers")
@@ -123,74 +128,110 @@ object ClassificationApp {
 
           (batch: DataFrame, batchId: Long) =>
 
-            val messages = batch
-              .select(
-                col("value").cast("string").as("json")
-              )
+            val startTime = System.nanoTime()
+
+            val results = batch
+              .select(col("value").cast("string").as("json"))
               .as[String]
-              .collect()
-              .toVector
+              .repartition(partitionCount)
+              .mapPartitions { messages =>
 
-            if (messages.nonEmpty) {
+                val client = new ElasticsearchClient(
+                  baseUrl = esUrl,
+                  knowledgeBaseIndex = kbIndex,
+                  productsIndex = productsIndex,
+                  timeoutSeconds = timeout
+                )
 
-              val startTime = System.nanoTime()
+                val matcher = new IngredientMatcher(
+                  broadcastBloom.value,
+                  term => client.exactIngredientLookup(term)
+                )
 
-              val products =
-                messages.map(KafkaEventCodec.decode)
+                val classifier =
+                  new ProductClassifier(matcher, kbVersion)
 
-              val results =
-                classifier.classifyAll(products)
+                messages.map { message =>
 
-              indexer.indexProducts(results)
-
-              val outputMessages =
-                results.map { result =>
-
-                  (
-                    indexer.documentId(result),
-                    KafkaEventCodec.encode(result)
+                  classifier.classify(
+                    KafkaEventCodec.decode(message)
                   )
                 }
+              }
+              .persist(
+                org.apache.spark.storage.StorageLevel.MEMORY_AND_DISK
+              )
 
-              spark.createDataset(outputMessages)
-                .toDF("key", "value")
-                .write
-                .format("kafka")
-                .option(
-                  "kafka.bootstrap.servers",
-                  bootstrapServers
-                )
-                .option("topic", outputTopic)
-                .save()
+            try {
 
-              val elapsedMs =
-                (System.nanoTime() - startTime) /
-                  1000000.0
+              val productCount = results.count()
 
-              val lookups =
-                results.map(_.exact_lookup_count).sum
+              if (productCount > 0) {
 
-              val avoided =
-                results.map(_.avoided_lookup_count).sum
+                results.foreachPartition {
+                  (partition: Iterator[ProductResult]) =>
 
-              val falsePositives =
-                results.map(_.bloom_false_positives).sum
+                    val client = new ElasticsearchClient(
+                      baseUrl = esUrl,
+                      knowledgeBaseIndex = kbIndex,
+                      productsIndex = productsIndex,
+                      timeoutSeconds = timeout
+                    )
 
-              println(s"Batch $batchId completed.")
-              println(s"Products: ${results.size}")
-              println(s"Exact lookups: $lookups")
-              println(s"Avoided lookups: $avoided")
-              println(s"False positives: $falsePositives")
-              println(f"Batch time: $elapsedMs%.2f ms")
+                    val indexer = new ProductIndexer(client)
 
-              results
-                .groupBy(_.halal_status)
-                .toSeq
-                .sortBy(_._1)
-                .foreach {
-                  case (status, items) =>
-                    println(s"$status: ${items.size}")
+                    partition.grouped(200).foreach { group =>
+                      indexer.indexProducts(group)
+                    }
                 }
+
+                results.map { result =>
+
+                  val key =
+                    if (result.is_test_data)
+                      "test-" + result.product_id
+                    else if (result.source == "scan")
+                      "scan-" + result.request_id
+                    else
+                      "product-" + result.product_id
+
+                  (key, KafkaEventCodec.encode(result))
+
+                }.toDF("key", "value")
+                  .write
+                  .format("kafka")
+                  .option(
+                    "kafka.bootstrap.servers",
+                    bootstrapServers
+                  )
+                  .option("topic", outputTopic)
+                  .save()
+
+                val metrics = results.agg(
+                  sum("exact_lookup_count"),
+                  sum("avoided_lookup_count"),
+                  sum("bloom_false_positives")
+                ).first()
+
+                val elapsedMs =
+                  (System.nanoTime() - startTime) / 1000000.0
+
+                println(s"Batch $batchId completed.")
+                println(s"Products: $productCount")
+                println(s"Partitions: $partitionCount")
+                println(s"Exact lookups: ${metrics.getLong(0)}")
+                println(s"Avoided lookups: ${metrics.getLong(1)}")
+                println(s"False positives: ${metrics.getLong(2)}")
+                println(f"Batch time: $elapsedMs%.2f ms")
+
+                results.groupBy("halal_status")
+                  .count()
+                  .show(false)
+              }
+
+            } finally {
+
+              results.unpersist()
             }
         }
         .start()

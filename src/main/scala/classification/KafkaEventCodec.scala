@@ -103,7 +103,10 @@ object KafkaEventCodec {
         "product_name" -> result.product_name,
         "status" -> status,
         "ingredients_suspect" ->
-          result.flagged_ingredients.map(_.name).distinct,
+          result.flagged_ingredients
+            .filter(_.classification == "MUSHBOOH")
+            .map(_.name)
+            .distinct,
         "ingredients_unknown" ->
           result.unknown_ingredients,
         "event_time" -> result.event_time,
