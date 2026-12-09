@@ -45,7 +45,7 @@ Spark Classification
           +-- Elasticsearch Product Indexing
           |
           v
-products-classified
+products-classified-v4
           |
           v
 Downstream Analytics
@@ -147,16 +147,16 @@ Membership checking verifies that all corresponding positions are set.
 
 | Parameter | Value |
 |---|---:|
-| Knowledge base | V3 |
-| Expected insertions | 1,262 |
+| Knowledge base | V4 |
+| Expected insertions | 6,042 |
 | Target FPR | 0.001 |
-| Bit-array size | 18,145 bits |
+| Bit-array size | 86,870 bits |
 | Hash functions | 10 |
-| Set bits | 9,091 |
-| Fill ratio | 0.501020 |
-| Theoretical bit storage | 2,269 bytes |
-| Allocated bit storage | 2,272 bytes |
-| Estimated FPR | 0.000997 |
+| Set bits | 43,456 |
+| Fill ratio | 0.500242 |
+| Theoretical bit storage | 10,859 bytes |
+| Allocated bit storage | 10,864 bytes |
+| Estimated FPR | 0.000981 |
 
 Allocated bit storage excludes other JVM and Spark object overhead.
 
@@ -169,6 +169,7 @@ The knowledge base is maintained in the separate `halallens-elasticsearch` repos
 | V1 | 773 | 1,179 |
 | V2 | 795 | 1,210 |
 | V3 | 847 | 1,262 |
+| V4 | 3,480 | 6,042 |
 
 The Bloom filter includes all known normalized ingredient names, aliases, and E-numbers, rather than only flagged ingredients.
 
@@ -268,7 +269,7 @@ The classification application consumes cleaned products from Kafka and produces
 | Topic | Role |
 |---|---|
 | products-clean | Classification input |
-| products-classified | Classification output |
+| products-classified-v4 | Final classification output |
 
 ### Processing Strategy
 
@@ -297,7 +298,7 @@ For each micro-batch:
 | Maximum offsets per trigger | 500 |
 | Trigger interval | 5 seconds |
 | Elasticsearch bulk group size | 200 |
-| Checkpoint | checkpoints/classification |
+| Checkpoint | checkpoints/classification-v4 |
 
 The maximum offsets setting limits the number of input offsets processed per trigger.
 
@@ -586,9 +587,9 @@ The complete dataset processing run includes:
 - Classified Kafka event publication.
 - Elasticsearch product storage.
 
-Full dataset processing is currently in progress.
+Full dataset processing was completed on December 9, 2026.
 
-Final dataset-level coverage, classification distribution, lookup efficiency, false positives, and processing statistics will be added after completion and consistency verification.
+Final dataset-level results are documented in the V4 evaluation section.
 
 ## 20. Resource Management and Recovery
 
@@ -622,7 +623,7 @@ Do not remove checkpoints or persistent volumes when resuming an interrupted pro
 - sbt.
 - Running Kafka instance.
 - Running Elasticsearch instance.
-- Loaded Knowledge Base V3.
+- Loaded Knowledge Base V4.
 - Compatible Hadoop configuration when running Spark locally on Windows.
 
 ### Configuration
@@ -755,7 +756,7 @@ Generated working outputs and local checkpoints are excluded from normal source 
 - Kafka and Elasticsearch writes are not transactionally atomic.
 - Sequential execution differs from fully concurrent streaming execution.
 - Previously published Kafka events are not automatically updated when historical Elasticsearch documents are migrated to a new knowledge base version.
-- Full dataset and downstream analytics evaluation remain separate validation stages.
+- Full dataset integrity evaluation is complete. Downstream analytics require separate validation.
 
 ## 25. Data Attribution
 
@@ -790,3 +791,172 @@ Other pipeline components, including ingestion, cleaning, windowed analytics, ba
 HalalLens is an academic project for Big Data Engineering and experimental ingredient analysis.
 
 The system provides decision-support classifications based on available knowledge base information and does not replace official halal certification authorities.
+
+
+## 28. Final Knowledge Base V4 Evaluation
+
+The final knowledge base contains 3,480 ingredient records
+and 6,042 unique normalized lookup terms.
+
+### Bloom Filter Configuration
+
+| Parameter | Value |
+|---|---:|
+| Inserted terms | 6,042 |
+| Target FPR | 0.1% |
+| Bit-array size | 86,870 bits |
+| Hash functions | 10 |
+| Set bits | 43,456 |
+| Allocated bit storage | 10,864 bytes |
+
+### Membership Validation
+
+All known terms were tested together with one million
+distinct synthetic non-member queries using random seed 42.
+
+| Metric | Result |
+|---|---:|
+| True positives | 6,042 |
+| True negatives | 998,984 |
+| False positives | 1,016 |
+| False negatives | 0 |
+| Theoretical FPR | 0.0999976% |
+| Observed FPR | 0.1016% |
+
+The target false positive probability is an expected
+probability rather than a strict workload-specific bound.
+
+### Memory Comparison
+
+| Structure | Estimated JVM memory |
+|---|---:|
+| Bloom Filter | 10,944 bytes |
+| HashSet | 532,048 bytes |
+
+Estimated membership memory reduction: 97.94%.
+
+Memory estimates were obtained using Spark SizeEstimator.
+They do not include the complete Spark runtime overhead.
+
+## 29. Final Full Dataset Evaluation
+
+The final replay classified 100,000 real Open Food Facts
+products using the same Knowledge Base V4 snapshot.
+
+All original products were represented in Elasticsearch.
+No duplicate, missing, unexpected or test products
+were detected during final validation.
+
+### Ingredient Matching
+
+| Metric | Result |
+|---|---:|
+| Total ingredient occurrences | 1,920,031 |
+| Matched occurrences | 1,752,203 |
+| Unknown occurrences | 167,828 |
+| Matching coverage | 91.2591% |
+
+### Lookup Efficiency
+
+| Metric | Result |
+|---|---:|
+| Candidate lookups | 2,741,711 |
+| Exact Elasticsearch lookups | 2,181,322 |
+| Avoided lookups | 560,389 |
+| Lookup reduction | 20.4394% |
+| False positives | 211 |
+| Real workload FPR | 0.037638% |
+| Mean product processing time | 57.9693 ms |
+
+Lookup reduction is measured against a theoretical baseline
+that performs an exact lookup for every candidate.
+
+Synthetic and real workload false positive rates describe
+different query distributions.
+
+Mean product processing time is not total streaming
+wall-clock execution time.
+
+### Product Classification
+
+| Status | Products | Percentage |
+|---|---:|---:|
+| HALAL | 4,787 | 4.787% |
+| HARAM | 4,224 | 4.224% |
+| MUSHBOOH | 59,305 | 59.305% |
+| NEEDS_VERIFICATION | 31,684 | 31.684% |
+
+These results represent academic ingredient classifications,
+not independently verified halal certifications.
+
+## 30. Final Deployment Configuration
+
+| Component | Value |
+|---|---|
+| Knowledge base index | knowledge-base-v4 |
+| Product index | products-v4 |
+| Input Kafka topic | products-clean |
+| Output Kafka topic | products-classified-v4 |
+| Classification checkpoint | checkpoints/classification-v4 |
+| Spark partitions | 4 |
+| Maximum offsets per trigger | 500 |
+| Trigger interval | 5 seconds |
+
+### Running the Final Version
+
+First follow the V4 Quick Start instructions in the
+halallens-elasticsearch repository.
+
+Start Kafka and ensure that the required input and output
+topics exist.
+
+Configure Java 17 and the local Hadoop environment
+as described in the previous installation section.
+
+Run classification:
+
+    sbt "runMain classification.ClassificationApp"
+
+Run the final Bloom Filter membership evaluation:
+
+    sbt "runMain classification.KnowledgeBaseV4Evaluation"
+
+Run regression tests:
+
+    sbt test
+
+The existing regression suite passed all 64 tests using
+its V1 integration fixtures. The separate V4 membership
+evaluation validated the final knowledge base snapshot.
+
+### Downstream Integration
+
+Downstream analytics must consume products-classified-v4.
+Use a separate analytics checkpoint when switching topics.
+
+Dashboards and web queries must target products-v4
+and knowledge-base-v4.
+
+Historical indexes and topics remain available for
+comparison and are not overwritten by the final replay.
+
+## 31. Final Evaluation Artifacts
+
+- results/evaluation/knowledge-base-v4-bloom-evaluation.json
+- results/evaluation/v4-full-dataset-evaluation.json
+
+Additional figures, validation results and Elasticsearch
+shard experiments are available in the companion repository:
+
+https://github.com/HalalLens-BigDataProject/halallens-elasticsearch
+
+## 32. Limitations and AI Assistance
+
+- Ingredient coverage does not measure ground-truth halal accuracy.
+- Classification evidence requires independent specialist review.
+- Taxonomy ancestors and labeling artifacts may influence results.
+- Evaluation used local Spark execution, not a multi-node cluster.
+- Kafka and Elasticsearch writes are not transactionally atomic.
+- Fresh-machine deployment has not been fully validated.
+- AI assistance was used in implementation, debugging,
+  evaluation and documentation.
