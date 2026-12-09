@@ -2,7 +2,6 @@ package classification
 
 final class IngredientMatcher(
     val bloomFilter: BloomFilterManager,
-    val knownTerms: Map[String, IngredientRecord],
     exactLookup: String => Option[IngredientRecord]
 ) {
 
@@ -10,57 +9,38 @@ final class IngredientMatcher(
       ingredient: String
   ): IngredientMatch = {
 
+    val candidates =
+      IngredientNormalizer.candidates(ingredient)
+
     val normalized =
-      BloomFilterManager.normalize(ingredient)
+      candidates.headOption.getOrElse("")
 
-    if (normalized.isEmpty) {
+    val positiveCandidates =
+      candidates.filter(bloomFilter.mightContain)
 
-      return IngredientMatch(
-        input_term = ingredient,
-        normalized_term = normalized,
-        bloom_positive = false,
-        exact_lookup_performed = false,
-        matched_ingredient = None
-      )
-    }
+    val lookupResults =
+      positiveCandidates.map(exactLookup)
 
-    val bloomPositive =
-      bloomFilter.mightContain(normalized)
+    val records = lookupResults
+      .flatten
+      .distinctBy(_.ingredient_id)
 
-    val referenceRecord =
-      knownTerms.get(normalized)
+    val ambiguous = records.size > 1
 
-    val matchedIngredient =
-
-      if (bloomPositive) {
-
-        val result = exactLookup(normalized)
-
-        if (result != referenceRecord) {
-
-          throw new IllegalStateException(
-            s"Knowledge base version mismatch for: $normalized"
-          )
-        }
-
-        result
-
-      } else {
-
-        referenceRecord
-      }
+    val matched =
+      if (ambiguous) None
+      else records.headOption
 
     IngredientMatch(
-
       input_term = ingredient,
-
       normalized_term = normalized,
-
-      bloom_positive = bloomPositive,
-
-      exact_lookup_performed = bloomPositive,
-
-      matched_ingredient = matchedIngredient
+      bloom_positive = positiveCandidates.nonEmpty,
+      exact_lookup_performed = positiveCandidates.nonEmpty,
+      matched_ingredient = matched,
+      candidate_count = candidates.size,
+      exact_lookup_requests = positiveCandidates.size,
+      ambiguous = ambiguous,
+      false_positive_count = lookupResults.count(_.isEmpty)
     )
   }
 

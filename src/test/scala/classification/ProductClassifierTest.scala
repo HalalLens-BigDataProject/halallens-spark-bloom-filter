@@ -1,229 +1,269 @@
 package classification
 
-import java.io.File
-
-import com.fasterxml.jackson.core.`type`.TypeReference
-import com.fasterxml.jackson.databind.ObjectMapper
-import com.fasterxml.jackson.module.scala.DefaultScalaModule
-
 import org.scalatest.funsuite.AnyFunSuite
 
 class ProductClassifierTest extends AnyFunSuite {
 
-  private val mapper = new ObjectMapper()
-    .registerModule(DefaultScalaModule)
+  private val client =
+    new ElasticsearchClient()
 
-  private val reference = mapper.readValue(
-    new File("data/ingredient-reference.json"),
-    classOf[IngredientReference]
-  )
+  private lazy val bloom =
+    KnowledgeBaseLoader.buildBloomFilter(client)
 
-  private val products = mapper.readValue(
-    new File("data/products.json"),
-    new TypeReference[Vector[ProductInput]]() {}
-  )
+  private lazy val matcher =
+    new IngredientMatcher(
+      bloom,
+      term => client.exactIngredientLookup(term)
+    )
 
-  private val expectedResults = mapper.readTree(
-    new File("tests/expected-results.json")
-  )
+  private lazy val classifier =
+    new ProductClassifier(
+      matcher,
+      "integration-test"
+    )
 
-  private val bloom = new BloomFilterManager(
-    reference.flagged_terms.size,
-    0.01
-  )
+  private def product(
+      ingredients: Seq[String],
+      additives: Seq[String] = Seq.empty
+  ): ProductInput = {
 
-  bloom.addAll(reference.flagged_terms)
-
-  private val matcher = new IngredientMatcher(
-    bloom,
-    reference.known_terms,
-    term => reference.known_terms.get(term)
-  )
-
-  private val classifier = new ProductClassifier(
-    matcher,
-    reference.knowledge_base_version,
-    allowTestClassifications = true
-  )
-
-  private def productById(id: String): ProductInput = {
-
-    products.find(_.product_id == id).get
+    ProductInput(
+      request_id = null,
+      product_id = "test-product",
+      barcode = "0000105000011",
+      product_name = "Classification test",
+      brand = "Test",
+      ingredients_text = "",
+      ingredients = ingredients,
+      additives = additives,
+      source = "dataset",
+      created_at = "2026-12-09T10:00:00Z",
+      is_test_data = true,
+      countries_tags = Seq("en:france"),
+      event_time = "2026-12-09T10:00:00Z"
+    )
   }
 
-  test("All products must match expected classification results") {
-
-    products.foreach { product =>
-
-      val result = classifier.classify(product)
-
-      val expected = expectedResults
-        .elements()
-
-      var found = false
-
-      while (expected.hasNext) {
-
-        val item = expected.next()
-
-        if (
-          item.path("product_id").asText() ==
-            product.product_id
-        ) {
-
-          found = true
-
-          assert(
-            result.halal_status ==
-              item.path("expected_status").asText()
-          )
-
-          assert(
-            result.flagged_count ==
-              item.path("expected_flagged_count").asInt()
-          )
-
-          assert(
-            result.unknown_ingredients.size ==
-              item.path("expected_unknown_count").asInt()
-          )
-        }
-      }
-
-      assert(found)
-    }
-  }
-
-  test("Known acceptable ingredients must pass in test mode") {
+  test("Known acceptable ingredients produce reference HALAL") {
 
     val result = classifier.classify(
-      productById("PRD001")
+      product(Seq("en:sugar"))
     )
 
     assert(result.halal_status == "HALAL")
+    assert(result.unknown_ingredient_count == 0)
   }
 
-  test("Haram ingredients must take classification priority") {
+  test("Known haram ingredient produces HARAM") {
 
-    val product = productById("PRD003").copy(
-      ingredients = Seq("pork", "gelatin", "unknown flavor")
+    val result = classifier.classify(
+      product(Seq("en:pork", "en:sugar"))
     )
-
-    val result = classifier.classify(product)
 
     assert(result.halal_status == "HARAM")
   }
 
-  test("Questionable ingredients must produce MUSHBOOH") {
+  test("Gelatin produces MUSHBOOH") {
 
     val result = classifier.classify(
-      productById("PRD002")
+      product(Seq("en:gelatin", "en:sugar"))
     )
 
     assert(result.halal_status == "MUSHBOOH")
   }
 
-  test("Ingredient aliases must not inflate flagged count") {
+  test("Unknown ingredient requires verification") {
 
     val result = classifier.classify(
-      productById("PRD002")
+      product(Seq(
+        "en:sugar",
+        "en:halallens-nonexistent-987654"
+      ))
+    )
+
+    assert(result.halal_status == "NEEDS_VERIFICATION")
+    assert(result.unknown_ingredient_count == 1)
+  }
+
+  test("Empty ingredient information requires verification") {
+
+    val result = classifier.classify(
+      product(Seq.empty)
+    )
+
+    assert(result.halal_status == "NEEDS_VERIFICATION")
+    assert(result.ingredient_count == 0)
+  }
+
+  test("HARAM has highest priority") {
+
+    val result = classifier.classify(
+      product(Seq(
+        "en:pork",
+        "en:gelatin",
+        "en:halallens-nonexistent-987654"
+      ))
+    )
+
+    assert(result.halal_status == "HARAM")
+  }
+
+  test("MUSHBOOH takes priority over unknown ingredients") {
+
+    val result = classifier.classify(
+      product(Seq(
+        "en:gelatin",
+        "en:halallens-nonexistent-987654"
+      ))
+    )
+
+    assert(result.halal_status == "MUSHBOOH")
+  }
+
+  test("Additives are included in classification") {
+
+    val result = classifier.classify(
+      product(
+        Seq("en:sugar"),
+        Seq("en:e471")
+      )
+    )
+
+    assert(result.halal_status == "MUSHBOOH")
+    assert(result.ingredient_count == 2)
+  }
+
+  test("Repeated ingredients are counted once") {
+
+    val result = classifier.classify(
+      product(
+        Seq("en:sugar", "en:e471", "en:sugar"),
+        Seq("en:e471")
+      )
+    )
+
+    assert(result.ingredient_count == 2)
+  }
+
+  test("Aliases do not inflate flagged record count") {
+
+    val result = classifier.classify(
+      product(Seq(
+        "en:gelatin",
+        "en:gelatine",
+        "en:e441"
+      ))
     )
 
     assert(result.flagged_count == 1)
+    assert(result.matched_ingredient_count == 3)
+  }
+
+  test("Candidate-level Bloom metrics are consistent") {
+
+    val result = classifier.classify(
+      product(Seq(
+        "en:cocoa-butter",
+        "en:gelatin",
+        "en:halallens-nonexistent-987654"
+      ))
+    )
 
     assert(
-      result.flagged_ingredients.head.ingredient_id ==
-        "ING004"
+      result.bloom_filter_hits ==
+        result.exact_lookup_count
     )
-  }
-
-  test("Additives must be included in classification") {
-
-    val result = classifier.classify(
-      productById("PRD004")
-    )
-
-    assert(result.flagged_count == 1)
-
-    assert(result.halal_status == "MUSHBOOH")
-  }
-
-  test("Unknown ingredients must not produce HALAL") {
-
-    val result = classifier.classify(
-      productById("PRD005")
-    )
-
-    assert(result.halal_status == "MUSHBOOH")
 
     assert(
-      result.unknown_ingredients.contains("unknown flavor")
+      result.bloom_filter_misses ==
+        result.avoided_lookup_count
     )
+
+    assert(
+      result.matched_ingredient_count +
+      result.unknown_ingredient_count ==
+      result.ingredient_count
+    )
+
+    assert(
+      result.bloom_false_positives <=
+      result.exact_lookup_count
+    )
+
+    assert(result.processing_time_ms >= 0.0)
   }
 
-  test("Missing ingredients must produce MUSHBOOH") {
+  test("Product metadata must be preserved") {
+
+    val input =
+      product(Seq("en:sugar"))
+
+    val result =
+      classifier.classify(input)
+
+    assert(result.barcode == input.barcode)
+    assert(result.request_id == null)
+    assert(result.event_time == input.event_time)
+    assert(result.countries_tags == input.countries_tags)
+    assert(result.knowledge_base_version == "integration-test")
+  }
+
+  test("Unverified reference evidence remains visible") {
 
     val result = classifier.classify(
-      productById("PRD008")
+      product(Seq("en:sugar"))
     )
 
-    assert(result.halal_status == "MUSHBOOH")
+    assert(result.requires_verification)
+
+    assert(result.reasons.exists(
+      _.contains("not independently verified")
+    ))
   }
 
-  test("Unverified ingredients must not pass in production mode") {
+  test("Null ingredient arrays require verification") {
 
-    val productionClassifier = new ProductClassifier(
-      matcher,
-      reference.knowledge_base_version,
-      allowTestClassifications = false
+    val result = classifier.classify(
+      product(null, null)
     )
 
-    val result = productionClassifier.classify(
-      productById("PRD001").copy(is_test_data = false)
-    )
-
-    assert(result.halal_status == "MUSHBOOH")
+    assert(result.halal_status == "NEEDS_VERIFICATION")
   }
 
-  test("Bloom Filter statistics must be consistent") {
+  test("Ambiguous matching requires verification") {
 
-    products.foreach { product =>
+    val sugar =
+      client.exactIngredientLookup("sugar").get
 
-      val result = classifier.classify(product)
+    val gelatin =
+      client.exactIngredientLookup("gelatin").get
 
-      assert(
-        result.bloom_filter_hits +
-          result.bloom_filter_misses ==
-          result.ingredient_count
+    val filter = new BloomFilterManager(2)
+
+    filter.addAll(Seq("test-name", "test name"))
+
+    val ambiguousMatcher =
+      new IngredientMatcher(
+        filter,
+        term =>
+          if (term == "test-name") Some(sugar)
+          else Some(gelatin)
       )
 
-      assert(
-        result.exact_lookup_count ==
-          result.bloom_filter_hits
+    val isolatedClassifier =
+      new ProductClassifier(
+        ambiguousMatcher,
+        "unit-test"
       )
 
-      assert(result.processing_time_ms >= 0.0)
-    }
-  }
-
-  test("Product must retain knowledge base version") {
-
-    val result = classifier.classify(
-      productById("PRD001")
+    val result = isolatedClassifier.classify(
+      product(Seq("en:test-name"))
     )
 
-    assert(
-      result.knowledge_base_version ==
-        reference.knowledge_base_version
-    )
-  }
+    assert(result.halal_status == "NEEDS_VERIFICATION")
 
-  test("Test mode must not override real product verification") {
-
-    val result = classifier.classify(
-      productById("PRD001").copy(is_test_data = false)
-    )
-
-    assert(result.halal_status == "MUSHBOOH")
+    assert(result.reasons.exists(
+      _.contains("Ambiguous ingredient")
+    ))
   }
 }

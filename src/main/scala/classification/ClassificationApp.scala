@@ -155,8 +155,6 @@ object ClassificationApp {
 
         bloom,
 
-        reference.known_terms,
-
         elasticsearch.exactIngredientLookup
       )
 

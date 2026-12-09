@@ -10,14 +10,23 @@ final class ProductClassifier(
 
   import ClassificationStatus._
 
+  private def cleanTerms(
+      values: Seq[String]
+  ): Seq[String] = {
+
+    Option(values)
+      .getOrElse(Seq.empty[String])
+      .map(IngredientNormalizer.normalize)
+      .filter(_.nonEmpty)
+      .distinct
+  }
+
   private def requiresAttention(
-      ingredient: IngredientRecord,
-      testMode: Boolean
+      record: IngredientRecord
   ): Boolean = {
 
-    ingredient.classification != HALAL ||
-    ingredient.requires_verification ||
-    (!testMode && !ingredient.is_verified)
+    record.classification != HALAL ||
+    record.requires_verification
   }
 
   def classify(
@@ -26,29 +35,14 @@ final class ProductClassifier(
 
     val startTime = System.nanoTime()
 
-    val testMode =
-      allowTestClassifications &&
-        product.is_test_data
+    val ingredients =
+      cleanTerms(product.ingredients)
 
-    val normalizedIngredients =
-      product.ingredients
-        .map(BloomFilterManager.normalize)
-        .filter(_.nonEmpty)
-        .distinct
+    val additives =
+      cleanTerms(product.additives)
 
-    val normalizedAdditives =
-      product.additives
-        .map(BloomFilterManager.normalize)
-        .filter(_.nonEmpty)
-        .distinct
-
-    val allTerms = (
-      normalizedIngredients ++
-        normalizedAdditives
-    ).distinct
-
-    val missingIngredientList =
-      normalizedIngredients.isEmpty
+    val allTerms =
+      (ingredients ++ additives).distinct
 
     val matches =
       matcher.matchIngredients(allTerms)
@@ -57,15 +51,15 @@ final class ProductClassifier(
       .flatMap(_.matched_ingredient)
       .distinctBy(_.ingredient_id)
 
-    val unknownIngredients = matches
+    val unresolvedMatches = matches
       .filter(_.matched_ingredient.isEmpty)
-      .map(_.normalized_term)
+
+    val unknownIngredients = unresolvedMatches
+      .map(_.input_term)
       .distinct
 
     val flaggedRecords = matchedRecords
-      .filter(record =>
-        requiresAttention(record, testMode)
-      )
+      .filter(requiresAttention)
 
     val flaggedIngredients =
       flaggedRecords.map { record =>
@@ -77,138 +71,132 @@ final class ProductClassifier(
           origin = record.origin,
           reason = record.reason,
           is_verified = record.is_verified,
-          evidence = record.evidence
+          evidence = record.evidence,
+          requires_verification =
+            record.requires_verification
         )
       }
 
-    val containsHaram =
-      matchedRecords.exists { record =>
+    val containsHaram = matchedRecords.exists(
+      _.classification == HARAM
+    )
 
-        record.classification == HARAM &&
-        (testMode || record.is_verified)
+    val containsMushbooh = matchedRecords.exists(
+      _.classification == MUSHBOOH
+    )
+
+    val needsVerification =
+      ingredients.isEmpty ||
+      unresolvedMatches.nonEmpty ||
+      matchedRecords.exists { record =>
+        record.requires_verification ||
+        !Set(HALAL, HARAM, MUSHBOOH)
+          .contains(record.classification)
       }
 
     val status =
+      if (containsHaram) HARAM
+      else if (containsMushbooh) MUSHBOOH
+      else if (needsVerification) NEEDS_VERIFICATION
+      else HALAL
 
-      if (containsHaram) {
+    val reasons = Vector.newBuilder[String]
 
-        HARAM
-
-      } else if (
-        missingIngredientList ||
-        unknownIngredients.nonEmpty ||
-        flaggedIngredients.nonEmpty
-      ) {
-
-        MUSHBOOH
-
-      } else {
-
-        HALAL
-      }
-
-    val reasons =
-      Vector.newBuilder[String]
-
-    if (testMode) {
-
-      reasons +=
-        "Simulated classification for development testing only."
-    }
+    reasons +=
+      "Reference-based ingredient analysis, not halal certification."
 
     flaggedRecords.foreach { record =>
 
       reasons +=
         s"${record.ingredient_name}: ${record.reason}"
+    }
 
-      if (!record.is_verified) {
+    unresolvedMatches.foreach { result =>
 
+      if (result.ambiguous) {
         reasons +=
-          s"${record.ingredient_name}: Evidence not verified."
+          s"Ambiguous ingredient: ${result.input_term}"
+      } else {
+        reasons +=
+          s"Unknown ingredient: ${result.input_term}"
       }
     }
 
-    unknownIngredients.foreach { ingredient =>
-
-      reasons +=
-        s"Unknown ingredient: $ingredient"
-    }
-
-    if (missingIngredientList) {
+    if (ingredients.isEmpty) {
 
       reasons +=
         "Product ingredient information is missing."
     }
 
+    if (matchedRecords.exists(record => !record.is_verified)) {
+
+      reasons +=
+        "Some reference records are not independently verified."
+    }
+
     if (status == HALAL) {
 
       reasons +=
-        "All available ingredient terms satisfy the applicable classification rules."
+        "All available ingredient terms satisfy the reference-based rules."
     }
 
-    val bloomHits = matches.count(
-      _.bloom_positive
-    )
+    val candidateChecks =
+      matches.map(_.candidate_count).sum
 
-    val bloomMisses = matches.count(
-      result => !result.bloom_positive
-    )
+    val exactLookups =
+      matches.map(_.exact_lookup_requests).sum
 
-    val exactLookups = matches.count(
-      _.exact_lookup_performed
-    )
+    val bloomHits = exactLookups
 
-    val processingTimeMs =
+    val bloomMisses =
+      candidateChecks - bloomHits
+
+    val falsePositives =
+      matches.map(_.false_positive_count).sum
+
+    val processingTime =
       (System.nanoTime() - startTime) / 1000000.0
 
     ProductResult(
-
       request_id = product.request_id,
-
       product_id = product.product_id,
-
       barcode = product.barcode,
-
       product_name = product.product_name,
-
       brand = product.brand,
-
       ingredients_text = product.ingredients_text,
-
-      ingredients = normalizedIngredients,
-
-      additives = normalizedAdditives,
-
+      ingredients = ingredients,
+      additives = additives,
       source = product.source,
-
       halal_status = status,
-
       flagged_ingredients = flaggedIngredients,
-
       unknown_ingredients = unknownIngredients,
-
       reasons = reasons.result().distinct,
-
       ingredient_count = allTerms.size,
-
       flagged_count = flaggedIngredients.size,
-
       bloom_filter_hits = bloomHits,
-
       bloom_filter_misses = bloomMisses,
-
       exact_lookup_count = exactLookups,
-
-      processing_time_ms = processingTimeMs,
-
+      processing_time_ms = processingTime,
       is_test_data = product.is_test_data,
-
-      knowledge_base_version =
-        knowledgeBaseVersion,
-
+      knowledge_base_version = knowledgeBaseVersion,
       created_at = product.created_at,
-
-      analyzed_at = Instant.now().toString
+      analyzed_at = Instant.now().toString,
+      countries_tags = product.countries_tags,
+      event_time = Option(product.event_time)
+        .getOrElse(product.created_at),
+      classification_version = "1.0",
+      flagged_ingredient_names =
+        flaggedIngredients.map(_.name).distinct,
+      unknown_ingredient_count =
+        unresolvedMatches.size,
+      matched_ingredient_count =
+        matches.count(_.matched_ingredient.nonEmpty),
+      bloom_false_positives = falsePositives,
+      avoided_lookup_count = bloomMisses,
+      requires_verification =
+        needsVerification ||
+        status == MUSHBOOH ||
+        matchedRecords.exists(record => !record.is_verified)
     )
   }
 

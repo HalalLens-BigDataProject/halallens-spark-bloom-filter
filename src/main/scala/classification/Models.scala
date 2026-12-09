@@ -40,7 +40,9 @@ case class ProductInput(
     additives: Seq[String],
     source: String,
     created_at: String,
-    is_test_data: Boolean
+    is_test_data: Boolean,
+    countries_tags: Seq[String] = Seq.empty,
+    event_time: String = null
 )
 
 case class IngredientMatch(
@@ -48,7 +50,11 @@ case class IngredientMatch(
     normalized_term: String,
     bloom_positive: Boolean,
     exact_lookup_performed: Boolean,
-    matched_ingredient: Option[IngredientRecord]
+    matched_ingredient: Option[IngredientRecord],
+    candidate_count: Int = 0,
+    exact_lookup_requests: Int = 0,
+    ambiguous: Boolean = false,
+    false_positive_count: Int = 0
 )
 
 case class FlaggedIngredient(
@@ -58,7 +64,8 @@ case class FlaggedIngredient(
     origin: String,
     reason: String,
     is_verified: Boolean,
-    evidence: Seq[Evidence]
+    evidence: Seq[Evidence],
+    requires_verification: Boolean = false
 )
 
 case class ProductResult(
@@ -84,7 +91,16 @@ case class ProductResult(
     is_test_data: Boolean,
     knowledge_base_version: String,
     created_at: String,
-    analyzed_at: String
+    analyzed_at: String,
+    countries_tags: Seq[String] = Seq.empty,
+    event_time: String = null,
+    classification_version: String = "1.0",
+    flagged_ingredient_names: Seq[String] = Seq.empty,
+    unknown_ingredient_count: Int = 0,
+    matched_ingredient_count: Int = 0,
+    bloom_false_positives: Int = 0,
+    avoided_lookup_count: Int = 0,
+    requires_verification: Boolean = false
 )
 
 object ClassificationStatus {
