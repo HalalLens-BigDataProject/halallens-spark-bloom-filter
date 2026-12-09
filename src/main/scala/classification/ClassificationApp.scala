@@ -1,14 +1,10 @@
 package classification
 
 import java.io.File
-
 import com.typesafe.config.ConfigFactory
-
-import com.fasterxml.jackson.core.`type`.TypeReference
-import com.fasterxml.jackson.databind.ObjectMapper
-import com.fasterxml.jackson.module.scala.DefaultScalaModule
-
-import org.apache.spark.sql.SparkSession
+import org.apache.spark.sql.{DataFrame, SparkSession}
+import org.apache.spark.sql.functions._
+import org.apache.spark.sql.streaming.Trigger
 
 object ClassificationApp {
 
@@ -19,210 +15,187 @@ object ClassificationApp {
       .resolve()
       .getConfig("halallens")
 
-    val mapper = new ObjectMapper()
-      .registerModule(DefaultScalaModule)
-
     val spark = SparkSession.builder()
-      .appName(
-        config.getString("spark.app-name")
-      )
-      .master(
-        config.getString("spark.master")
-      )
+      .appName(config.getString("spark.app-name"))
+      .master(config.getString("spark.master"))
+      .config("spark.sql.session.timeZone", "UTC")
+      .config("spark.sql.shuffle.partitions",
+        config.getInt("spark.shuffle-partitions"))
       .config("spark.ui.enabled", "false")
-      .config(
-        "spark.sql.shuffle.partitions",
-        config.getInt(
-          "spark.shuffle-partitions"
-        ).toString
-      )
       .getOrCreate()
+
+    spark.sparkContext.setLogLevel(
+      config.getString("spark.log-level")
+    )
 
     try {
 
-      spark.sparkContext.setLogLevel(
-        config.getString("spark.log-level")
-      )
-
       import spark.implicits._
 
-      println(
-        "\nHalalLens Local Classification Pipeline"
-      )
-
-      val reference = mapper.readValue(
-        new File(
+      val elasticsearch = new ElasticsearchClient(
+        baseUrl =
+          config.getString("elasticsearch.url"),
+        knowledgeBaseIndex =
           config.getString(
-            "data.ingredient-reference-file"
-          )
-        ),
-        classOf[IngredientReference]
-      )
-
-      val bloomTerms = mapper.readValue(
-        new File(
-          config.getString(
-            "data.bloom-filter-file"
-          )
-        ),
-        new TypeReference[Vector[String]]() {}
-      )
-
-      require(
-        bloomTerms.nonEmpty,
-        "Bloom Filter input is empty."
-      )
-
-      require(
-        bloomTerms == reference.flagged_terms,
-        "Bloom Filter and reference files do not match."
-      )
-
-      require(
-        bloomTerms.distinct.size == bloomTerms.size,
-        "Duplicate Bloom Filter terms."
-      )
-
-      require(
-        reference.total_known_terms ==
-          reference.known_terms.size,
-        "Invalid known terms count."
-      )
-
-      require(
-        reference.total_flagged_terms ==
-          bloomTerms.size,
-        "Invalid flagged terms count."
-      )
-
-      require(
-        bloomTerms.forall(
-          reference.known_terms.contains
-        ),
-        "Flagged terms missing from reference."
-      )
-
-      val bloom = new BloomFilterManager(
-
-        bloomTerms.size,
-
-        config.getDouble(
-          "bloom-filter.false-positive-probability"
-        )
-      )
-
-      bloom.addAll(bloomTerms)
-
-      require(
-        bloomTerms.forall(bloom.mightContain),
-        "Bloom Filter membership validation failed."
-      )
-
-      println("\nBloom Filter Statistics")
-
-      bloom.printStatistics()
-
-      val elasticsearch =
-        new ElasticsearchClient(
-
-          baseUrl = config.getString(
-            "elasticsearch.url"
-          ),
-
-          knowledgeBaseIndex = config.getString(
             "elasticsearch.knowledge-base-index"
           ),
-
-          productsIndex = config.getString(
-            "elasticsearch.products-index"
-          ),
-
-          timeoutSeconds = config.getInt(
-            "elasticsearch.timeout-seconds"
-          )
-        )
+        productsIndex =
+          config.getString("elasticsearch.products-index"),
+        timeoutSeconds =
+          config.getInt("elasticsearch.timeout-seconds")
+      )
 
       require(
         elasticsearch.ping(),
         "Elasticsearch connection failed."
       )
 
-      println(
-        "\nConnected to Elasticsearch."
-      )
+      val bloom =
+        KnowledgeBaseLoader.buildBloomFilter(
+          elasticsearch,
+          config.getDouble(
+            "bloom-filter.false-positive-probability"
+          )
+        )
+
+      println("Bloom Filter initialized successfully.")
+      bloom.printStatistics()
 
       val matcher = new IngredientMatcher(
-
         bloom,
-
-        elasticsearch.exactIngredientLookup
+        term => elasticsearch.exactIngredientLookup(term)
       )
 
       val classifier = new ProductClassifier(
-
         matcher,
-
-        reference.knowledge_base_version,
-
-        allowTestClassifications = true
-      )
-
-      val products = spark.read
-        .option("multiLine", "true")
-        .option("mode", "FAILFAST")
-        .json(
-          config.getString(
-            "data.products-file"
-          )
+        config.getString(
+          "elasticsearch.knowledge-base-version"
         )
-        .as[ProductInput]
-        .collect()
-        .toVector
-
-      require(
-        products.forall(_.is_test_data),
-        "Local classification accepts test data only."
       )
-
-      println(
-        s"\nLoaded ${products.size} products."
-      )
-
-      val results =
-        classifier.classifyAll(products)
-
-      val resultDF =
-        spark.createDataset(results)
-
-      println("\nClassification Results")
-
-      resultDF.select(
-        "product_id",
-        "product_name",
-        "halal_status",
-        "ingredient_count",
-        "flagged_count",
-        "exact_lookup_count",
-        "processing_time_ms"
-      ).show(100, false)
-
-      println("\nClassification Distribution")
-
-      resultDF
-        .groupBy("halal_status")
-        .count()
-        .show(false)
 
       val indexer =
         new ProductIndexer(elasticsearch)
 
-      println("\nIndexing Product Results")
+      val bootstrapServers =
+        config.getString("kafka.bootstrap-servers")
 
-      indexer.indexProducts(results)
+      val inputTopic =
+        config.getString("kafka.input-topic")
 
-      println(
-        "\nLocal classification pipeline completed."
-      )
+      val outputTopic =
+        config.getString("kafka.output-topic")
+
+      val input = spark.readStream
+        .format("kafka")
+        .option(
+          "kafka.bootstrap.servers",
+          bootstrapServers
+        )
+        .option("subscribe", inputTopic)
+        .option(
+          "startingOffsets",
+          config.getString("kafka.starting-offsets")
+        )
+        .option(
+          "maxOffsetsPerTrigger",
+          config.getInt("kafka.max-offsets-per-trigger")
+        )
+        .option("failOnDataLoss", "true")
+        .load()
+
+      println(s"Listening to Kafka topic: $inputTopic")
+      println(s"Publishing results to: $outputTopic")
+
+      val query = input.writeStream
+        .queryName("halallens-classification")
+        .option(
+          "checkpointLocation",
+          config.getString(
+            "streaming.checkpoint-directory"
+          )
+        )
+        .trigger(
+          Trigger.ProcessingTime(
+            config.getString("streaming.trigger-interval")
+          )
+        )
+        .foreachBatch {
+
+          (batch: DataFrame, batchId: Long) =>
+
+            val messages = batch
+              .select(
+                col("value").cast("string").as("json")
+              )
+              .as[String]
+              .collect()
+              .toVector
+
+            if (messages.nonEmpty) {
+
+              val startTime = System.nanoTime()
+
+              val products =
+                messages.map(KafkaEventCodec.decode)
+
+              val results =
+                classifier.classifyAll(products)
+
+              indexer.indexProducts(results)
+
+              val outputMessages =
+                results.map { result =>
+
+                  (
+                    indexer.documentId(result),
+                    KafkaEventCodec.encode(result)
+                  )
+                }
+
+              spark.createDataset(outputMessages)
+                .toDF("key", "value")
+                .write
+                .format("kafka")
+                .option(
+                  "kafka.bootstrap.servers",
+                  bootstrapServers
+                )
+                .option("topic", outputTopic)
+                .save()
+
+              val elapsedMs =
+                (System.nanoTime() - startTime) /
+                  1000000.0
+
+              val lookups =
+                results.map(_.exact_lookup_count).sum
+
+              val avoided =
+                results.map(_.avoided_lookup_count).sum
+
+              val falsePositives =
+                results.map(_.bloom_false_positives).sum
+
+              println(s"Batch $batchId completed.")
+              println(s"Products: ${results.size}")
+              println(s"Exact lookups: $lookups")
+              println(s"Avoided lookups: $avoided")
+              println(s"False positives: $falsePositives")
+              println(f"Batch time: $elapsedMs%.2f ms")
+
+              results
+                .groupBy(_.halal_status)
+                .toSeq
+                .sortBy(_._1)
+                .foreach {
+                  case (status, items) =>
+                    println(s"$status: ${items.size}")
+                }
+            }
+        }
+        .start()
+
+      query.awaitTermination()
 
     } finally {
 

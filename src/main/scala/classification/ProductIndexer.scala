@@ -1,8 +1,5 @@
 package classification
 
-import java.net.URLEncoder
-import java.nio.charset.StandardCharsets
-
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.fasterxml.jackson.module.scala.DefaultScalaModule
 
@@ -14,76 +11,72 @@ final class ProductIndexer(
     new ObjectMapper()
       .registerModule(DefaultScalaModule)
 
-  private def documentId(
-      product: ProductResult
-  ): String = {
-
-    val prefix =
-
-      if (product.is_test_data) {
-
-        "test-"
-
-      } else {
-
-        "product-"
-      }
+  def documentId(product: ProductResult): String = {
 
     require(
-      product.request_id.nonEmpty,
-      "Request ID must not be empty."
+      product.product_id != null &&
+      product.product_id.nonEmpty,
+      "Missing product ID."
     )
 
-    prefix + product.request_id
+    if (product.is_test_data)
+      "test-" + product.product_id
+    else if (product.source == "scan")
+      "scan-" + product.request_id
+    else
+      "product-" + product.product_id
   }
 
   def indexProduct(
       product: ProductResult
   ): Unit = {
 
-    val id = URLEncoder.encode(
-      documentId(product),
-      StandardCharsets.UTF_8
-    ).replace("+", "%20")
-
-    val body =
-      mapper.writeValueAsString(product)
-
-    val response = client.request(
-
-      "PUT",
-
-      s"/${client.productsIndex}/_doc/$id?refresh=wait_for",
-
-      Some(body)
-    )
-
-    val result =
-      response.path("result").asText()
-
-    if (
-      result != "created" &&
-      result != "updated"
-    ) {
-
-      throw new RuntimeException(
-        s"Unexpected indexing result: $result"
-      )
-    }
-
-    println(
-      s"Indexed ${product.product_id}: $result"
-    )
+    indexProducts(Seq(product))
   }
 
   def indexProducts(
       products: Seq[ProductResult]
   ): Unit = {
 
-    products.foreach(indexProduct)
+    products.grouped(200).foreach { group =>
 
-    println(
-      s"Successfully indexed ${products.size} products."
-    )
+      val body = group.flatMap { product =>
+
+        val action = mapper.writeValueAsString(
+          Map(
+            "index" -> Map(
+              "_index" -> client.productsIndex,
+              "_id" -> documentId(product)
+            )
+          )
+        )
+
+        val document =
+          mapper.writeValueAsString(product)
+
+        Seq(action, document)
+
+      }.mkString("\n") + "\n"
+
+      val response = client.request(
+        "POST",
+        "/_bulk?refresh=wait_for",
+        Some(body)
+      )
+
+      require(
+        !response.path("errors").asBoolean(true),
+        "Bulk indexing failed: " + response.toString
+      )
+
+      require(
+        response.path("items").size() == group.size,
+        "Incomplete bulk response."
+      )
+
+      println(
+        s"Successfully indexed ${group.size} products."
+      )
+    }
   }
 }
