@@ -1,0 +1,28 @@
+{
+  "knowledge_base_version": "80d1e990c6f9a35c6ef58d4b375f61fab84a4e3097677d947ab7db7aee25850f",
+  "original_target_fpr": 0.01,
+  "optimized_target_fpr": 0.001,
+  "original_bit_storage_bytes": 1520,
+  "optimized_bit_storage_bytes": 2272,
+  "original": {
+    "Products": 1100,
+    "Candidate checks": 27772,
+    "Exact lookups": 11003,
+    "Avoided lookups": 16769,
+    "False positives": 418,
+    "Workload FPR estimate (%)": 2.4321,
+    "Lookup reduction (%)": 60.381
+  },
+  "optimized": {
+    "Products": 1100,
+    "Candidate checks": 27772,
+    "Exact lookups": 10587,
+    "Avoided lookups": 17185,
+    "False positives": 2,
+    "Workload FPR estimate (%)": 0.0116,
+    "Lookup reduction (%)": 61.8789
+  },
+  "product_results_agreement_percent": 100.0,
+  "additional_bit_storage_bytes": 752,
+  "false_positive_reduction_percent": 99.5215
+}

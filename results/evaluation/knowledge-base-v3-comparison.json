@@ -1,0 +1,141 @@
+{
+  "before": {
+    "Products": 1100,
+    "Ingredient terms": 19308,
+    "Matched terms": 10128,
+    "Unresolved terms": 9180,
+    "Coverage (%)": 52.4549,
+    "Candidate checks": 27772,
+    "Exact lookups": 10200,
+    "Avoided lookups": 17572,
+    "Lookup reduction (%)": 63.2724,
+    "False positives": 72,
+    "Workload FPR estimate (%)": 0.4081
+  },
+  "v3": {
+    "Products": 1100,
+    "Ingredient terms": 19308,
+    "Matched terms": 10585,
+    "Unresolved terms": 8723,
+    "Coverage (%)": 54.8218,
+    "Candidate checks": 27772,
+    "Exact lookups": 11003,
+    "Avoided lookups": 16769,
+    "Lookup reduction (%)": 60.381,
+    "False positives": 418,
+    "Workload FPR estimate (%)": 2.4321
+  },
+  "transitions": [
+    {
+      "before": "HALAL",
+      "after": "HALAL",
+      "count": 26
+    },
+    {
+      "before": "HARAM",
+      "after": "HARAM",
+      "count": 17
+    },
+    {
+      "before": "MUSHBOOH",
+      "after": "HARAM",
+      "count": 8
+    },
+    {
+      "before": "MUSHBOOH",
+      "after": "MUSHBOOH",
+      "count": 662
+    },
+    {
+      "before": "NEEDS_VERIFICATION",
+      "after": "HARAM",
+      "count": 1
+    },
+    {
+      "before": "NEEDS_VERIFICATION",
+      "after": "MUSHBOOH",
+      "count": 26
+    },
+    {
+      "before": "NEEDS_VERIFICATION",
+      "after": "NEEDS_VERIFICATION",
+      "count": 360
+    }
+  ],
+  "newly_classified_haram": [
+    {
+      "barcode": "0000281621505",
+      "product_name": "Warner Hudson, Whisky Chocolates",
+      "previous_status": "MUSHBOOH",
+      "haram_ingredients": [
+        "teacher s blended scotch whisky"
+      ]
+    },
+    {
+      "barcode": "0000417012009",
+      "product_name": "Rum Trauben Nuss, Milk Chocolate Wih Rum Raisins & Nuts",
+      "previous_status": "MUSHBOOH",
+      "haram_ingredients": [
+        "jamaican rum"
+      ]
+    },
+    {
+      "barcode": "0000539003206",
+      "product_name": "Lindt williams, liquor chocolate with williams pear",
+      "previous_status": "MUSHBOOH",
+      "haram_ingredients": [
+        "williams pear brandy"
+      ]
+    },
+    {
+      "barcode": "0008005959101",
+      "product_name": "Crab & Lobster Ravioli",
+      "previous_status": "MUSHBOOH",
+      "haram_ingredients": [
+        "white wine",
+        "wine"
+      ]
+    },
+    {
+      "barcode": "0008006958936",
+      "product_name": "Shrimp Scampi Ravioli",
+      "previous_status": "MUSHBOOH",
+      "haram_ingredients": [
+        "white wine",
+        "wine"
+      ]
+    },
+    {
+      "barcode": "0001757016092",
+      "product_name": "Finest Milk Chocolate",
+      "previous_status": "MUSHBOOH",
+      "haram_ingredients": [
+        "rum 60 vol"
+      ]
+    },
+    {
+      "barcode": "00039352",
+      "product_name": "6 Olde english farmhouse pork sausages",
+      "previous_status": "NEEDS_VERIFICATION",
+      "haram_ingredients": [
+        "british outdoor bred pork"
+      ]
+    },
+    {
+      "barcode": "00084215",
+      "product_name": "4 Black Pudding Slices",
+      "previous_status": "MUSHBOOH",
+      "haram_ingredients": [
+        "rehydrated pork blood"
+      ]
+    },
+    {
+      "barcode": "00099080",
+      "product_name": "Mushroom & Herb Risotto",
+      "previous_status": "MUSHBOOH",
+      "haram_ingredients": [
+        "chablis wine"
+      ]
+    }
+  ]
+}
