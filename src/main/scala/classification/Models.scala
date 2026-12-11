@@ -100,7 +100,11 @@ case class ProductResult(
     matched_ingredient_count: Int = 0,
     bloom_false_positives: Int = 0,
     avoided_lookup_count: Int = 0,
-    requires_verification: Boolean = false
+    requires_verification: Boolean = false,
+    ingredients_halal: Seq[String] = Seq.empty,
+    ingredients_haram: Seq[String] = Seq.empty,
+    ingredients_suspect: Seq[String] = Seq.empty,
+    ingredients_needs_verification: Seq[String] = Seq.empty
 )
 
 object ClassificationStatus {

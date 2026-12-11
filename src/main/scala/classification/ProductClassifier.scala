@@ -58,6 +58,35 @@ final class ProductClassifier(
       .map(_.input_term)
       .distinct
 
+    val halalIngredients = matchedRecords
+      .filter(record =>
+        record.classification == HALAL &&
+        !record.requires_verification
+      )
+      .map(_.ingredient_name)
+      .distinct
+
+    val haramIngredients = matchedRecords
+      .filter(_.classification == HARAM)
+      .map(_.ingredient_name)
+      .distinct
+
+    val suspectIngredients = matchedRecords
+      .filter(_.classification == MUSHBOOH)
+      .map(_.ingredient_name)
+      .distinct
+
+    val verificationIngredients = matchedRecords
+      .filter { record =>
+        !Set(HARAM, MUSHBOOH).contains(record.classification) &&
+        (
+          record.classification != HALAL ||
+          record.requires_verification
+        )
+      }
+      .map(_.ingredient_name)
+      .distinct
+
     val flaggedRecords = matchedRecords
       .filter(requiresAttention)
 
@@ -184,7 +213,7 @@ final class ProductClassifier(
       countries_tags = product.countries_tags,
       event_time = Option(product.event_time)
         .getOrElse(product.created_at),
-      classification_version = "1.0",
+      classification_version = "5.0",
       flagged_ingredient_names =
         flaggedIngredients.map(_.name).distinct,
       unknown_ingredient_count =
@@ -193,6 +222,10 @@ final class ProductClassifier(
         matches.count(_.matched_ingredient.nonEmpty),
       bloom_false_positives = falsePositives,
       avoided_lookup_count = bloomMisses,
+      ingredients_halal = halalIngredients,
+      ingredients_haram = haramIngredients,
+      ingredients_suspect = suspectIngredients,
+      ingredients_needs_verification = verificationIngredients,
       requires_verification =
         needsVerification ||
         status == MUSHBOOH ||

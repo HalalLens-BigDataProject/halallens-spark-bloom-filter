@@ -102,13 +102,16 @@ object KafkaEventCodec {
         "barcode" -> result.barcode,
         "product_name" -> result.product_name,
         "status" -> status,
+        "ingredients_halal" ->
+          result.ingredients_halal,
+        "ingredients_haram" ->
+          result.ingredients_haram,
         "ingredients_suspect" ->
-          result.flagged_ingredients
-            .filter(_.classification == "MUSHBOOH")
-            .map(_.name)
-            .distinct,
+          result.ingredients_suspect,
         "ingredients_unknown" ->
           result.unknown_ingredients,
+        "ingredients_needs_verification" ->
+          result.ingredients_needs_verification,
         "event_time" -> result.event_time,
         "request_id" -> result.request_id
       )
