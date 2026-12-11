@@ -1,6 +1,7 @@
 package classification
 
 import java.util.Locale
+import java.text.Normalizer
 
 object IngredientNormalizer {
 
@@ -16,13 +17,25 @@ object IngredientNormalizer {
 
     val normalized = normalize(value)
 
-    val withoutPrefix =
-      normalized.stripPrefix("en:").trim
+    val compatible = normalize(
+      Normalizer.normalize(
+        normalized,
+        Normalizer.Form.NFKC
+      )
+    )
 
-    val spaced =
-      normalize(withoutPrefix.replace('-', ' '))
+    def variants(term: String): Seq[String] = {
 
-    Seq(withoutPrefix, spaced)
+      val withoutPrefix =
+        term.stripPrefix("en:").trim
+
+      val spaced =
+        normalize(withoutPrefix.replace('-', ' '))
+
+      Seq(withoutPrefix, spaced)
+    }
+
+    (variants(normalized) ++ variants(compatible))
       .filter(_.nonEmpty)
       .distinct
   }
