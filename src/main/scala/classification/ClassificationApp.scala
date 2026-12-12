@@ -11,7 +11,7 @@ object ClassificationApp {
   def main(args: Array[String]): Unit = {
 
     val config = ConfigFactory
-      .parseFile(new File("config/application.conf"))
+      .parseFile(new File(sys.props.getOrElse("config.file", "config/application.conf")))
       .resolve()
       .getConfig("halallens")
 
@@ -80,6 +80,14 @@ object ClassificationApp {
         config.getString("elasticsearch.knowledge-base-version")
 
       val partitionCount = 4
+
+      val metricsRunId =
+        java.util.UUID.nameUUIDFromBytes(
+          (
+            productsIndex + "|" +
+            config.getString("streaming.checkpoint-directory")
+          ).getBytes(java.nio.charset.StandardCharsets.UTF_8)
+        ).toString
 
       val bootstrapServers =
         config.getString("kafka.bootstrap-servers")
@@ -215,6 +223,33 @@ object ClassificationApp {
 
                 val elapsedMs =
                   (System.nanoTime() - startTime) / 1000000.0
+
+                try {
+                  val containsTestData =
+                    results.filter(col("is_test_data") === true)
+                      .limit(1)
+                      .count() > 0
+
+                  PipelineMetricsWriter.write(
+                    baseUrl = esUrl,
+                    productsIndex = productsIndex,
+                    runId = metricsRunId,
+                    batchId = batchId,
+                    knowledgeBaseVersion = kbVersion,
+                    productCount = productCount,
+                    exactLookups = metrics.getLong(0),
+                    avoidedLookups = metrics.getLong(1),
+                    falsePositives = metrics.getLong(2),
+                    elapsedMs = elapsedMs,
+                    isTestData = containsTestData
+                  )
+                } catch {
+                  case scala.util.control.NonFatal(error) =>
+                    System.err.println(
+                      "Pipeline metrics warning: " +
+                      error.getMessage
+                    )
+                }
 
                 println(s"Batch $batchId completed.")
                 println(s"Products: $productCount")

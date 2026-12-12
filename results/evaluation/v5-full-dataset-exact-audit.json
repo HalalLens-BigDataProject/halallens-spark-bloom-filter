@@ -1,0 +1,126 @@
+{
+  "classification_mismatches" : 0,
+  "ingredient_occurrences" : 2036857,
+  "unique_barcodes" : 100000,
+  "matched_occurrences" : 1897481,
+  "notes" : [ "Exact membership uses an in-memory reference from the live knowledge base.", "Production normalization is reused to reproduce candidate generation.", "Agreement measures implementation consistency, not religious certification.", "Audit elapsed time is not Elasticsearch-only lookup latency.", "No product documents or Kafka events were modified." ],
+  "known_terms" : 6185,
+  "evaluated_at" : "2026-12-12T12:40:23.552747800Z",
+  "hashset_membership_disagreements" : 0,
+  "target_fpr" : 0.001,
+  "validation_passed" : true,
+  "audit_elapsed_ms" : 45042.3145,
+  "unknown_occurrences" : 139376,
+  "error_examples" : [ ],
+  "elasticsearch_version" : "9.6.0",
+  "knowledge_base_version" : "924b161d88fbb7fa311a653a9463b259543144e31425e4598adb4fb8e2e8dec1",
+  "unique_candidate_metrics" : {
+    "queries" : 85819,
+    "exact_requests" : 5243,
+    "false_positives" : 81,
+    "true_positives" : 5162,
+    "false_positive_rate_percent" : 0.1004252575721884,
+    "avoided_requests" : 80576,
+    "request_reduction_percent" : 93.89063028000793,
+    "true_negatives" : 80576,
+    "false_negatives" : 0,
+    "false_negative_rate_percent" : 0.0
+  },
+  "candidate_occurrence_metrics" : {
+    "queries" : 2874726,
+    "exact_requests" : 2346793,
+    "false_positives" : 384,
+    "true_positives" : 2346409,
+    "false_positive_rate_percent" : 0.07268363501458405,
+    "avoided_requests" : 527933,
+    "request_reduction_percent" : 18.36463718629184,
+    "true_negatives" : 527933,
+    "false_negatives" : 0,
+    "false_negative_rate_percent" : 0.0
+  },
+  "errors" : { },
+  "top_false_positive_terms" : [ {
+    "term" : "carrageenan-gum",
+    "occurrences" : 98
+  }, {
+    "term" : "6-lake",
+    "occurrences" : 67
+  }, {
+    "term" : "pork-gelatin",
+    "occurrences" : 30
+  }, {
+    "term" : "contains 2 and less of sodium citrate",
+    "occurrences" : 27
+  }, {
+    "term" : "brazils",
+    "occurrences" : 26
+  }, {
+    "term" : "plum-tomatoes",
+    "occurrences" : 22
+  }, {
+    "term" : "color-protectant",
+    "occurrences" : 11
+  }, {
+    "term" : "jasmine white rice",
+    "occurrences" : 4
+  }, {
+    "term" : "dried figs with potassium sorbate added as a preservative",
+    "occurrences" : 4
+  }, {
+    "term" : "contains less than 2 of black pepper",
+    "occurrences" : 4
+  }, {
+    "term" : "red and green jalapeno peppers",
+    "occurrences" : 3
+  }, {
+    "term" : "wild maine blueberries",
+    "occurrences" : 3
+  }, {
+    "term" : "the following added to promote color retention",
+    "occurrences" : 3
+  }, {
+    "term" : "hash-brown-potatoes",
+    "occurrences" : 3
+  }, {
+    "term" : "chocolate-ripple",
+    "occurrences" : 3
+  }, {
+    "term" : "enriched-degerminated-corn-flour",
+    "occurrences" : 3
+  }, {
+    "term" : "flavoring-agents",
+    "occurrences" : 2
+  }, {
+    "term" : "bee",
+    "occurrences" : 2
+  }, {
+    "term" : "hydroxipropyl-methylcellulose",
+    "occurrences" : 2
+  }, {
+    "term" : "dried-squash",
+    "occurrences" : 2
+  } ],
+  "products_audited" : 100000,
+  "knowledge_base_records" : 3595,
+  "expected_classification" : {
+    "HARAM" : 4222,
+    "MUSHBOOH" : 63426,
+    "HALAL" : 7003,
+    "NEEDS_VERIFICATION" : 25349
+  },
+  "memory" : {
+    "bit_size" : 88926,
+    "hash_functions" : 10,
+    "allocated_bit_storage_bytes" : 11120,
+    "bloom_estimated_object_bytes" : 11200,
+    "memory_reduction_percent" : 98.113919275745,
+    "hashset_estimated_object_bytes" : 593824,
+    "theoretical_bytes" : 11116
+  },
+  "stored_classification" : {
+    "HARAM" : 4222,
+    "MUSHBOOH" : 63426,
+    "HALAL" : 7003,
+    "NEEDS_VERIFICATION" : 25349
+  }
+}
